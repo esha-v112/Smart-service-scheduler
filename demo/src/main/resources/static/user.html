@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Booking Portal</title>
+    <style>
+    :root {
+        --teal: #008080;
+        --dark-teal: #006666;
+        --butter: #FFFD8D;
+        --white: #ffffff;
+        --light-bg: #f4f7f6;
+        --text-main: #2c3e50;
+        --text-muted: #5a6c7d;
+        --border-color: #d1d9e0;
+    }
+
+    body {
+        font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--light-bg);
+        margin: 0;
+        color: var(--text-main);
+        line-height: 1.6;
+    }
+
+    header {
+        background: linear-gradient(135deg, var(--teal) 0%, var(--dark-teal) 100%);
+        color: var(--butter);
+        padding: 40px 20px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    header h1 {
+        margin: 0;
+        font-size: 2rem;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .container {
+        max-width: 650px;
+        margin: -30px auto 50px; /* Overlaps header slightly for a modern look */
+        background: var(--white);
+        padding: 40px;
+        border-radius: 16px;
+        border-top: 10px solid var(--butter);
+        box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        position: relative;
+    }
+
+    h2 {
+        color: var(--teal);
+        font-size: 1.5rem;
+        margin-bottom: 25px;
+        border-left: 5px solid var(--teal);
+        padding-left: 15px;
+    }
+
+    input, select, textarea {
+        width: 100%;
+        padding: 14px 16px;
+        margin: 10px 0 20px;
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        box-sizing: border-box;
+        font-size: 15px;
+        transition: all 0.3s ease;
+        color: var(--text-main);
+    }
+
+    input:focus, select:focus, textarea:focus {
+        outline: none;
+        border-color: var(--teal);
+        box-shadow: 0 0 0 4px rgba(0, 128, 128, 0.1);
+    }
+
+    label {
+        font-weight: 600;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        margin-left: 2px;
+    }
+
+    .btn-book {
+        background: var(--teal);
+        color: white;
+        border: none;
+        padding: 16px;
+        width: 100%;
+        cursor: pointer;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 16px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: transform 0.2s, background 0.3s;
+        box-shadow: 0 4px 10px rgba(0, 128, 128, 0.2);
+    }
+
+    .btn-book:hover {
+        background: var(--dark-teal);
+        transform: translateY(-2px);
+    }
+
+    .btn-book:active {
+        transform: translateY(0);
+    }
+
+    .btn-find {
+        background: #34495e;
+        color: white;
+        border: none;
+        padding: 14px;
+        cursor: pointer;
+        border-radius: 8px;
+        width: 100%;
+        margin-top: 10px;
+        font-weight: 600;
+        transition: background 0.3s;
+    }
+
+    .btn-find:hover {
+        background: #2c3e50;
+    }
+
+    .error {
+        color: #e74c3c;
+        font-size: 12px;
+        font-weight: bold;
+        display: none;
+        margin-top: -15px;
+        margin-bottom: 15px;
+        margin-left: 5px;
+    }
+
+    hr {
+        border: 0;
+        height: 1px;
+        background: #eee;
+        margin: 40px 0;
+    }
+
+    .booking-item {
+        border: 1px solid #edf2f7;
+        padding: 20px;
+        margin-top: 15px;
+        border-radius: 12px;
+        background: #fcfdfd;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: box-shadow 0.3s;
+    }
+
+    .booking-item:hover {
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .booking-item strong {
+        font-size: 1.1rem;
+        color: var(--teal);
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .booking-item small {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+    }
+
+    .btn-edit {
+        background: #f1c40f;
+        color: #000;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        margin-right: 8px;
+        font-weight: 600;
+        transition: opacity 0.2s;
+    }
+
+    .btn-cancel {
+        background: #e74c3c;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: opacity 0.2s;
+    }
+
+    .btn-edit:hover, .btn-cancel:hover {
+        opacity: 0.85;
+    }
+
+    #cancelEditBtn {
+        background: #ecf0f1;
+        color: #7f8c8d;
+        box-shadow: none;
+    }
+
+    /* Custom scrollbar for a polished look */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: var(--teal);
+        border-radius: 4px;
+    }
+</style>
+</head>
+<body>
+
+<header><h1>Smart Booking Service</h1></header>
+
+<div class="container">
+    <h2 id="formTitle">Schedule a Service</h2>
+    <input type="text" id="uName" placeholder="Full Name">
+    <input type="email" id="uEmail" placeholder="Email Address">
+    <div id="emailErr" class="error">Valid email required.</div>
+    <input type="text" id="uPhone" placeholder="10-Digit Phone">
+    <div id="phoneErr" class="error">10 digits required.</div>
+    <textarea id="uAddr" placeholder="Home Address"></textarea>
+    <select id="uServ"><option value="" disabled selected>Select a Service</option></select>
+    <input type="datetime-local" id="uTime">
+    <div id="timeErr" class="error">Future date required.</div>
+
+    <button class="btn-book" id="submitBtn" onclick="validateAndSubmit()">Confirm Appointment</button>
+    <button id="cancelEditBtn" style="display:none; background:#ccc; color:#333;" class="btn-book" onclick="resetForm()">Cancel Update</button>
+
+    <hr style="margin: 40px 0;">
+
+    <h2>Manage My Bookings</h2>
+    <input type="email" id="lookEmail" placeholder="Enter email to manage bookings">
+    <button class="btn-find" onclick="findBookings()">Find My Bookings</button>
+    <div id="myList"></div>
+</div>
+
+<script>
+    let editBookingId = null;
+
+    async function loadServices() {
+        const res = await fetch('/api/services');
+        const data = await res.json();
+        const select = document.getElementById('uServ');
+        let options = '<option value="" disabled selected>Select a Service</option>';
+        options += data.map(s => `<option value="${s.name}">${s.name} (₹${s.price})</option>`).join('');
+        select.innerHTML = options;
+    }
+
+    function resetForm() {
+        editBookingId = null;
+        document.getElementById('formTitle').innerText = "Schedule a Service";
+        document.getElementById('submitBtn').innerText = "Confirm Appointment";
+        document.getElementById('cancelEditBtn').style.display = "none";
+        document.querySelectorAll('input, textarea, select').forEach(i => i.value = '');
+        document.getElementById('uServ').value = "";
+    }
+
+    function validateAndSubmit() {
+        const email = document.getElementById('uEmail').value;
+        const phone = document.getElementById('uPhone').value;
+        const time = new Date(document.getElementById('uTime').value);
+        const now = new Date();
+
+        const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        const isPhoneValid = /^\d{10}$/.test(phone);
+        const isTimeValid = time > now;
+
+        document.getElementById('emailErr').style.display = isEmailValid ? 'none' : 'block';
+        document.getElementById('phoneErr').style.display = isPhoneValid ? 'none' : 'block';
+        document.getElementById('timeErr').style.display = isTimeValid ? 'none' : 'block';
+
+        if(isEmailValid && isPhoneValid && isTimeValid) processRequest();
+    }
+
+    async function processRequest() {
+    const b = {
+        userName: document.getElementById('uName').value,
+        email: document.getElementById('uEmail').value,
+        phone: document.getElementById('uPhone').value,
+        address: document.getElementById('uAddr').value,
+        serviceName: document.getElementById('uServ').value,
+        appointmentTime: document.getElementById('uTime').value
+    };
+
+    const url = editBookingId ? `/api/user/bookings/${editBookingId}` : '/api/user/book';
+    const method = editBookingId ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+        method: method,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(b)
+    });
+
+    if(res.ok) {
+        alert(editBookingId ? "Appointment Updated!" : "Appointment Confirmed!");
+        
+        // If we were updating, refresh the list down below
+        if(editBookingId) {
+            findBookings(); 
+        }
+        
+        resetForm(); // Clear the fields
+    }
+}
+
+    async function findBookings() {
+        const email = document.getElementById('lookEmail').value;
+        const res = await fetch(`/api/user/my-bookings?email=${email}`);
+        const data = await res.json();
+        const list = document.getElementById('myList');
+        
+        list.innerHTML = data.map(b => `
+            <div class="booking-item">
+                <span><strong>${b.serviceName}</strong><br><small>${b.appointmentTime}</small></span>
+                <div>
+                    <button class="btn-edit" onclick="prepareEdit(${b.id}, '${b.userName}', '${b.email}', '${b.phone}', '${b.address}', '${b.serviceName}', '${b.appointmentTime}')">Edit</button>
+                    <button class="btn-cancel" onclick="cancel(${b.id})">Cancel</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function prepareEdit(id, name, email, phone, addr, serv, time) {
+        editBookingId = id;
+        document.getElementById('uName').value = name;
+        document.getElementById('uEmail').value = email;
+        document.getElementById('uPhone').value = phone;
+        document.getElementById('uAddr').value = addr;
+        document.getElementById('uServ').value = serv;
+        document.getElementById('uTime').value = time;
+
+        document.getElementById('formTitle').innerText = "Update Appointment";
+        document.getElementById('submitBtn').innerText = "Update Now";
+        document.getElementById('cancelEditBtn').style.display = "block";
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function cancel(id) {
+        if(confirm("Cancel this appointment?")) {
+            await fetch(`/api/user/bookings/${id}`, { method: 'DELETE' });
+            findBookings();
+        }
+    }
+
+    loadServices();
+</script>
+</body>
+</html>

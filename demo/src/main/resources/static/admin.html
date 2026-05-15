@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin - Manage Services</title>
+    <style>
+    :root {
+        --teal: #008080;
+        --dark-teal: #006666;
+        --butter: #FFFD8D;
+        --white: #ffffff;
+        --light-bg: #f8fafc;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --border-color: #e2e8f0;
+        --accent-yellow: #facc15;
+        --accent-red: #ef4444;
+    }
+
+    body {
+        font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+        background-color: var(--light-bg);
+        margin: 0;
+        color: var(--text-main);
+    }
+
+    header {
+        background: linear-gradient(135deg, var(--teal) 0%, var(--dark-teal) 100%);
+        color: var(--butter);
+        padding: 40px 20px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    header h1 {
+        margin: 0;
+        font-size: 1.8rem;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .container {
+        max-width: 700px;
+        margin: -30px auto 60px;
+        background: var(--white);
+        padding: 40px;
+        border-radius: 16px;
+        border-top: 10px solid var(--butter);
+        box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+        position: relative;
+    }
+
+    h2 {
+        color: var(--teal);
+        font-size: 1.4rem;
+        margin-top: 0;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+    }
+
+    h2::before {
+        content: "";
+        display: inline-block;
+        width: 4px;
+        height: 24px;
+        background: var(--teal);
+        margin-right: 12px;
+        border-radius: 2px;
+    }
+
+    input, textarea {
+        width: 100%;
+        padding: 14px;
+        margin: 10px 0 20px;
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        box-sizing: border-box;
+        font-size: 15px;
+        transition: all 0.2s ease;
+    }
+
+    input:focus, textarea:focus {
+        outline: none;
+        border-color: var(--teal);
+        box-shadow: 0 0 0 4px rgba(0, 128, 128, 0.05);
+    }
+
+    .btn-main {
+        background: var(--teal);
+        color: white;
+        border: none;
+        padding: 16px;
+        width: 100%;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 16px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-main:hover {
+        background: var(--dark-teal);
+        box-shadow: 0 4px 12px rgba(0, 128, 128, 0.2);
+    }
+
+    .service-card {
+        padding: 20px;
+        margin-top: 15px;
+        background: #fff;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: transform 0.2s ease;
+    }
+
+    .service-card:hover {
+        transform: scale(1.01);
+        border-color: var(--teal);
+    }
+
+    .service-card strong {
+        font-size: 1.1rem;
+        display: block;
+        color: var(--teal);
+    }
+
+    .service-card small {
+        color: var(--text-muted);
+        display: block;
+        margin-top: 4px;
+    }
+
+    .actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .btn-edit {
+        background: #fefce8;
+        color: #854d0e;
+        border: 1px solid #fef08a;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .btn-edit:hover {
+        background: #fef08a;
+    }
+
+    .btn-del {
+        background: #fef2f2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .btn-del:hover {
+        background: #fecaca;
+    }
+
+    #cancelBtn {
+        background: transparent;
+        color: var(--text-muted);
+        text-decoration: underline;
+        font-size: 0.9rem;
+    }
+
+    #cancelBtn:hover {
+        color: var(--accent-red);
+    }
+</style>
+</head>
+<body>
+
+<header><h1>Smart Service Admin</h1></header>
+
+<div class="container">
+    <h2 id="formTitle">Add New Service</h2>
+    <input type="text" id="sName" placeholder="Service Name">
+    <textarea id="sDesc" placeholder="Description"></textarea>
+    <input type="number" id="sPrice" placeholder="Price (₹)">
+    <button class="btn-main" id="submitBtn" onclick="handleSave()">Save Service</button>
+    <button id="cancelBtn" style="display:none; margin-top:10px; background:#ccc; border:none; padding:10px; width:100%; cursor:pointer;" onclick="resetForm()">Cancel Edit</button>
+
+    <h2 style="margin-top: 40px;">Current Services</h2>
+    <div id="serviceList"></div>
+</div>
+
+<script>
+    let editId = null; // Track if we are editing or adding
+
+    async function fetchServices() {
+        const res = await fetch('/api/services');
+        const data = await res.json();
+        const list = document.getElementById('serviceList');
+        list.innerHTML = data.map(s => `
+            <div class="service-card">
+                <div>
+
+<strong>${s.name}</strong> - <span style="color:var(--teal)">₹${s.price}</span><br>                    <small>${s.description}</small>
+                </div>
+                <div class="actions">
+                    <button class="btn-edit" onclick="prepareEdit(${s.id}, '${s.name}', '${s.description}', ${s.price})">Edit</button>
+                    <button class="btn-del" onclick="deleteService(${s.id})">Delete</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function prepareEdit(id, name, desc, price) {
+        editId = id;
+        document.getElementById('sName').value = name;
+        document.getElementById('sDesc').value = desc;
+        document.getElementById('sPrice').value = price;
+        document.getElementById('formTitle').innerText = "Update Service";
+        document.getElementById('submitBtn').innerText = "Update Now";
+        document.getElementById('cancelBtn').style.display = "block";
+    }
+
+    function resetForm() {
+        editId = null;
+        document.getElementById('sName').value = '';
+        document.getElementById('sDesc').value = '';
+        document.getElementById('sPrice').value = '';
+        document.getElementById('formTitle').innerText = "Add New Service";
+        document.getElementById('submitBtn').innerText = "Save Service";
+        document.getElementById('cancelBtn').style.display = "none";
+    }
+
+    async function handleSave() {
+    const s = { 
+        name: document.getElementById('sName').value, 
+        description: document.getElementById('sDesc').value, 
+        price: document.getElementById('sPrice').value 
+    };
+
+    const url = editId ? `/api/admin/services/${editId}` : '/api/admin/services';
+    const method = editId ? 'PUT' : 'POST';
+
+    // Wait for the server to finish saving/updating
+    const response = await fetch(url, {
+        method: method,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(s)
+    });
+
+    if (response.ok) {
+        resetForm();      // Clear the inputs
+        fetchServices();  // <--- THIS REFRESHES THE LIST AUTOMATICALLY
+    }
+}
+
+    async function deleteService(id) {
+        if(confirm("Delete this service?")) {
+            await fetch(`/api/admin/services/${id}`, { method: 'DELETE' });
+            fetchServices();
+        }
+    }
+
+    fetchServices();
+</script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Booking Portal</title>
+    <style>
+        :root { --teal: #008080; --dark-teal: #006666; --butter: #FFFD8D; --white: #fff; --bg: #f4f7f6; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; color: #2c3e50; }
+        header { background: linear-gradient(135deg, var(--teal), var(--dark-teal)); color: var(--butter); padding: 30px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .container { max-width: 800px; margin: -30px auto 50px; background: var(--white); padding: 40px; border-radius: 16px; border-top: 10px solid var(--butter); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .panel { display: none; } .active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        input, select, textarea { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; }
+        .btn { background: var(--teal); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; transition: 0.3s; }
+        .btn:hover { background: var(--dark-teal); }
+        
+        .item-card { border: 1px solid #edf2f7; padding: 15px; margin-top: 10px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; background: #fafafa; }
+        .action-btn { width: auto; padding: 5px 12px; font-size: 0.85rem; margin-left: 5px; }
+        .logout-link { color: #e74c3c; cursor: pointer; font-weight: bold; text-decoration: underline; }
+        .err-msg { font-size: 0.75rem; color: red; display: none; margin-top: -8px; margin-bottom: 10px; font-weight: 500; }
+    </style>
+</head>
+<body onload="checkLogin()">
+
+<header><h1>Smart Booking Portal</h1></header>
+
+<div class="container">
+    <div id="authPanel" class="panel">
+        <h2 id="authTitle">Login</h2>
+        <input type="email" id="authEmail" placeholder="Email Address">
+        <input type="password" id="authPass" placeholder="Password">
+        <div id="regFields" style="display:none;">
+            <select id="authRole">
+                <option value="USER">I am a User</option>
+                <option value="ADMIN">I am an Admin</option>
+            </select>
+        </div>
+        <button class="btn" id="authBtn" onclick="handleAuth()">Sign In</button>
+        <p style="text-align:center; margin-top:15px;">
+            <span id="toggleText" style="cursor:pointer; color:var(--teal);" onclick="toggleAuth()">Don't have an account? Sign Up</span>
+        </p>
+    </div>
+
+    <div id="adminPanel" class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 id="adminTitle">Add New Service</h2>
+            <span class="logout-link" onclick="logout()">Logout</span>
+        </div>
+        <input type="text" id="sName" placeholder="Service Name">
+        <textarea id="sDesc" placeholder="Description"></textarea>
+        <input type="number" id="sPrice" placeholder="Price (₹)">
+        <button class="btn" id="adminBtn" onclick="saveService()">Save Service</button>
+        <hr style="margin:30px 0;">
+        <h3>Service Catalog</h3>
+        <div id="adminList"></div>
+    </div>
+
+    <div id="userPanel" class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <button onclick="logout()">Logout</button>
+            <h2 id="userTitle">Book a Service</h2>
+        </div>
+
+        <div>
+            <input type="text" id="uName" placeholder="Your Name">
+            <small id="nameErr" class="err-msg">Name is required.</small>
+            
+            <input type="email" id="uEmail" readonly style="background:#f1f1f1;">
+            
+            <input type="text" id="uPhone" placeholder="Phone Number (10 Digits)">
+            <small id="phoneErr" class="err-msg">Please enter a valid 10-digit number.</small>
+            
+            <textarea id="uAddr" placeholder="Address"></textarea>
+            <small id="addrErr" class="err-msg">Address cannot be empty.</small>
+            
+            <select id="uServ"><option value="" disabled selected>Loading Services...</option></select>
+            <small id="servErr" class="err-msg">Please select a service.</small>
+            
+            <input type="datetime-local" id="uTime">
+            <small id="timeErr" class="err-msg">Select a valid future date and time.</small>
+            
+            <button class="btn" id="userBtn" onclick="validateAndBook()">Confirm Booking</button>
+        </div>
+
+        <hr style="margin:40px 0;">
+        <h3>My Appointment History</h3>
+        <div id="userList"></div>
+    </div>
+</div>
+
+<script>
+    const API = "/api";
+    let isSignUp = false;
+    let editServiceId = null;
+    let editBookingId = null;
+
+    // --- AUTH LOGIC ---
+    function toggleAuth() {
+        isSignUp = !isSignUp;
+        document.getElementById('authTitle').innerText = isSignUp ? "Create Account" : "Login";
+        document.getElementById('authBtn').innerText = isSignUp ? "Register" : "Sign In";
+        document.getElementById('toggleText').innerText = isSignUp ? "Already have an account? Login" : "Don't have an account? Sign Up";
+        document.getElementById('regFields').style.display = isSignUp ? "block" : "none";
+    }
+
+    async function handleAuth() {
+        const email = document.getElementById('authEmail').value;
+        const password = document.getElementById('authPass').value;
+        const role = document.getElementById('authRole').value;
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        
+        if (!emailRegex.test(email)) { alert("Invalid email format."); return; }
+        if (password.length < 4) { alert("Password too short."); return; }
+
+        const url = isSignUp ? `${API}/auth/signup` : `${API}/auth/login`;
+        const body = isSignUp ? { email, password, role } : { email, password };
+
+        try {
+            const res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            if(!isSignUp) { localStorage.setItem('sessionUser', JSON.stringify(data)); checkLogin(); } 
+            else { alert("Success! Please Login."); toggleAuth(); }
+        } catch (err) { alert("Auth Failed!"); }
+    }
+
+    function checkLogin() {
+        const user = JSON.parse(localStorage.getItem('sessionUser'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        if (!user) { document.getElementById('authPanel').classList.add('active'); } 
+        else if (user.role === 'ADMIN') { document.getElementById('adminPanel').classList.add('active'); fetchAdminServices(); } 
+        else { 
+            document.getElementById('userPanel').classList.add('active'); 
+            document.getElementById('uEmail').value = user.email;
+            loadServicesDropdown(); findUserBookings(); 
+        }
+    }
+
+    function logout() { localStorage.removeItem('sessionUser');localStorage.clear(); location.reload(); }
+
+    // --- ADMIN ACTIONS ---
+    async function fetchAdminServices() {
+        const res = await fetch(`${API}/services`);
+        const data = await res.json();
+        document.getElementById('adminList').innerHTML = data.map(s => `
+            <div class="item-card">
+                <span><strong>${s.name}</strong> - ₹${s.price}</span>
+                <div>
+                    <button class="btn action-btn" style="background:#f1c40f; color:#000" onclick="prepAdminEdit(${s.id},'${s.name}','${s.description}',${s.price})">Edit</button>
+                    <button class="btn action-btn" style="background:#e74c3c" onclick="deleteService(${s.id})">Del</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function prepAdminEdit(id, n, d, p) {
+        editServiceId = id;
+        document.getElementById('adminTitle').innerText = "Update Service";
+        document.getElementById('adminBtn').innerText = "Update Now";
+        document.getElementById('sName').value = n; document.getElementById('sDesc').value = d; document.getElementById('sPrice').value = p;
+    }
+
+    async function saveService() {
+        const s = { name: document.getElementById('sName').value, description: document.getElementById('sDesc').value, price: document.getElementById('sPrice').value };
+        const url = editServiceId ? `${API}/admin/services/${editServiceId}` : `${API}/admin/services`;
+        await fetch(url, { method: editServiceId ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(s)});
+        editServiceId = null;
+        document.getElementById('adminTitle').innerText = "Add New Service";
+        document.getElementById('adminBtn').innerText = "Save Service";
+        document.getElementById('sName').value = ''; document.getElementById('sDesc').value = ''; document.getElementById('sPrice').value = '';
+        fetchAdminServices();
+    }
+
+    async function deleteService(id) {
+        if(confirm("Delete this service and all its bookings?")) {
+            await fetch(`${API}/admin/services/${id}`, { method: 'DELETE' });
+            fetchAdminServices();
+        }
+    }
+
+    // --- USER ACTIONS ---
+    async function loadServicesDropdown() {
+        const res = await fetch(`${API}/services`);
+        const data = await res.json();
+        const select = document.getElementById('uServ');
+        let opt = '<option value="" disabled selected>Select a Service</option>';
+        opt += data.map(s => `<option value="${s.id}">${s.name} (₹${s.price})</option>`).join('');
+        select.innerHTML = opt;
+    }
+
+    function validateAndBook() {
+        const name = document.getElementById('uName').value.trim();
+        const phone = document.getElementById('uPhone').value.trim();
+        const addr = document.getElementById('uAddr').value.trim();
+        const serv = document.getElementById('uServ').value;
+        const time = document.getElementById('uTime').value;
+
+        document.querySelectorAll('.err-msg').forEach(el => el.style.display = 'none');
+        let isValid = true;
+
+        if (!name) { document.getElementById('nameErr').style.display = 'block'; isValid = false; }
+        if (!/^\d{10}$/.test(phone)) { document.getElementById('phoneErr').style.display = 'block'; isValid = false; }
+        if (!addr) { document.getElementById('addrErr').style.display = 'block'; isValid = false; }
+        if (!serv) { document.getElementById('servErr').style.display = 'block'; isValid = false; }
+        if (!time || new Date(time) <= new Date()) { document.getElementById('timeErr').style.display = 'block'; isValid = false; }
+
+        if (isValid) processBooking(name, document.getElementById('uEmail').value, phone, addr, time, serv);
+    }
+
+    async function processBooking(name, email, phone, address, timeVal, serviceId) {
+        const b = { userName: name, email: email, phone: phone, address: address, appointmentTime: timeVal, serviceId: serviceId };
+        const url = editBookingId ? `${API}/user/bookings/${editBookingId}` : `${API}/user/book`;
+        const method = editBookingId ? 'PUT' : 'POST';
+
+        try {
+            const res = await fetch(url, { method: method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(b) });
+            if (res.ok) {
+                alert(editBookingId ? "Updated!" : "Confirmed!");
+                editBookingId = null;
+                document.getElementById('userTitle').innerText = "Book a Service";
+                document.getElementById('userBtn').innerText = "Confirm Booking";
+                document.getElementById('uName').value=''; document.getElementById('uPhone').value=''; document.getElementById('uAddr').value=''; document.getElementById('uServ').value=''; document.getElementById('uTime').value='';
+                findUserBookings(); 
+            } else { alert("Server Error 500: Check if you have added services in Admin panel first!"); }
+        } catch (err) { alert("Connection Error!"); }
+    }
+
+    async function findUserBookings() {
+        const user = JSON.parse(localStorage.getItem('sessionUser'));
+        const res = await fetch(`${API}/user/my-bookings?email=${user.email}`);
+        const data = await res.json();
+        document.getElementById('userList').innerHTML = data.map(b => `
+            <div class="item-card" style="${b.status === 'CANCELLED' ? 'opacity:0.5' : ''}">
+                <span><strong>${b.service.name}</strong> <b style="color:${b.status === 'CANCELLED' ? 'red' : 'green'}">[${b.status}]</b><br>${b.appointmentTime}</span>
+                <div>
+                    ${b.status === 'BOOKED' ? `
+                        <button class="btn action-btn" style="background:#f1c40f; color:#000" onclick="prepUserEdit(${b.id},'${b.userName}','${b.phone}','${b.address}','${b.service.id}','${b.appointmentTime}')">Edit</button>
+                        <button class="btn action-btn" style="background:#e74c3c" onclick="cancelBooking(${b.id})">Cancel</button>
+                    ` : '<em>No Actions</em>'}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function prepUserEdit(id, n, p, a, sId, t) {
+        editBookingId = id;
+        document.getElementById('userTitle').innerText = "Reschedule Appointment";
+        document.getElementById('userBtn').innerText = "Update Now";
+        document.getElementById('uName').value = n; document.getElementById('uPhone').value = p; document.getElementById('uAddr').value = a; document.getElementById('uServ').value = sId; document.getElementById('uTime').value = t;
+        window.scrollTo(0,0);
+    }
+
+    async function cancelBooking(id) { if(confirm("Cancel?")) { await fetch(`${API}/user/bookings/${id}`, { method: 'DELETE' }); findUserBookings(); } }
+</script>
+</body>
+</html>
